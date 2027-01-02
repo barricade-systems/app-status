@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src data:; form-action 'none'; base-uri 'none'">
+<link rel="icon" href="data:,">
+<title>App status</title>
+<style>
+:root{color-scheme:light dark;--fg:light-dark(#18181b,#ededed);--muted:light-dark(#52525b,#a1a1aa);--bg:light-dark(#f6f7f9,#0f0f10);--panel:light-dark(#fff,#1b1b1d);--line:light-dark(#dfe1e6,#333338);--ok:#2a9d4a;--warn:#d99000;--bad:#e03a2c}
+body{margin:0;background:var(--bg)}
+main{max-width:1100px;margin:0 auto;padding:28px 20px 60px}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--fg);font-size:15px;line-height:1.45}
+[hidden]{display:none!important}
+h1{font-size:26px;font-weight:600;margin:0}
+h2{font-size:17px;font-weight:600;margin:0 0 8px}
+p{margin:0}
+.page{display:grid;grid-template-columns:minmax(0,1fr);gap:32px}
+.muted{color:var(--muted);font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow-x:auto}
+.pad{padding:16px}
+.old{border-color:var(--warn)}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:3px 11px 3px 9px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap;background:color-mix(in srgb,var(--dot) 18%,transparent);--dot:#8a8f98}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--dot)}
+.good{--dot:var(--ok)} .review{--dot:#3b74f0} .ready{--dot:var(--warn)} .bad{--dot:var(--bad)}
+.none{background:none;border:1px dashed var(--line);color:var(--muted)}
+.none::before{display:none}
+.item{display:grid;grid-template-columns:190px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item b{font-weight:600}
+@container (max-width:640px){.item{grid-template-columns:minmax(0,1fr);justify-items:start;gap:8px}}
+main{container-type:inline-size}
+.btn{font:inherit;font-size:13px;font-weight:600;color:var(--fg);background:none;border:1px solid var(--line);border-radius:999px;padding:6px 14px;text-decoration:none;white-space:nowrap;cursor:pointer}
+.btn:hover{border-color:var(--muted)}
+.btn[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.pick{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:16px}
+.pick .filters{margin:0}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{font-weight:600;font-size:13px;color:var(--muted);text-align:left;white-space:nowrap}
+th,td{padding:12px 16px;vertical-align:top;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+.sub{display:block;color:var(--muted);font-size:13px;margin-top:4px;white-space:nowrap}
+.name{font-weight:600;white-space:nowrap}
+a{color:inherit;text-underline-offset:2px}
+summary{cursor:pointer;font-weight:600}
+details .card{margin-top:12px}
+.gate{max-width:320px;margin:12vh auto;display:grid;gap:12px}
+.gate input,.search{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;box-sizing:border-box}
+.search{margin-bottom:12px;max-width:320px;display:block}
+.err{color:var(--bad);font-size:13px}
+.note{margin-top:8px}
+.next{display:block;margin-top:10px}
+</style>
+</head>
+<body>
+<main>
+  <form class="gate" id="gate">
+    <h1>App status</h1>
+    <label for="word">Password</label>
+    <input id="word" type="password" autocomplete="current-password" autofocus>
+    <p class="err" id="error" role="alert" hidden></p>
+    <button class="btn" type="submit">Open</button>
+  </form>
+
+  <div class="page" id="page" hidden>
+    <header>
+      <h1>App status</h1>
+      <p class="muted">App Store and Google Play status for every brand. The stores were last asked <span id="checked"></span>.</p>
+      <div class="pick">
+        <div class="filters" role="group" aria-label="Store">
+          <button class="btn" type="button" data-store="all" aria-pressed="true">Both stores</button>
+          <button class="btn" type="button" data-store="iOS" aria-pressed="false">App Store</button>
+          <button class="btn" type="button" data-store="Android" aria-pressed="false">Google Play</button>
+        </div>
+        <div class="filters" role="group" aria-label="App">
+          <button class="btn" type="button" data-app="all" aria-pressed="true">Both apps</button>
+          <button class="btn" type="button" data-app="client" aria-pressed="false">Client</button>
+          <button class="btn" type="button" data-app="installer" aria-pressed="false">Installer</button>
+        </div>
+      </div>
+    </header>
+    <section class="card pad old" id="old" hidden>
+      <h2>These statuses may be out of date</h2>
+      <p>The stores have not been asked for over 20 hours. Open App Store Connect or Play Console for the current status.</p>
+    </section>
+    <section>
+      <h2>Needs action</h2>
+      <div class="card" id="actions"></div>
+      <p class="muted note">Waiting for review, nothing for us to do: <span id="queue"></span>.</p>
+    </section>
+    <section>
+      <h2>All apps</h2>
+      <input class="search" id="search" type="search" placeholder="Search apps" aria-label="Search apps" autocomplete="off">
+      <div class="filters" role="group" aria-label="Filter apps">
+        <button class="btn" type="button" data-filter="all" aria-pressed="true">All <span></span></button>
+        <button class="btn" type="button" data-filter="action" aria-pressed="false">Needs action <span></span></button>
+        <button class="btn" type="button" data-filter="review" aria-pressed="false">Waiting for review <span></span></button>
+        <button class="btn" type="button" data-filter="live" aria-pressed="false">Live <span></span></button>
+      </div>
+      <div class="card"><table><thead><tr id="columns"></tr></thead><tbody id="apps"></tbody></table></div>
+      <p class="muted note">“Live” means the store has released the version. It can still be hidden in some countries, or going out to only part of the users on Google Play.</p>
+    </section>
+    <details id="builds">
+      <summary>Latest builds</summary>
+      <div class="card"><table><thead><tr><th>QA app</th><th>iPhone</th><th>Android</th></tr></thead><tbody id="qa"></tbody></table></div>
+      <div class="card"><table><thead><tr><th>Date</th><th>Brand</th><th>App</th><th>Type</th><th>Version</th><th>Build result</th></tr></thead><tbody id="recent"></tbody></table></div>
+      <p class="muted note">From our build system on GitHub. This says whether a build worked, not what the store did with it.</p>
+    </details>
+  </div>
+</main>
+<script>
+const LOOK = {'Live': 'good', 'Going live': 'good', 'Built': 'good', 'Not uploaded': 'grey', "Waiting for Apple's review": 'review', 'Apple is reviewing it': 'review', "Waiting for Google's review": 'review',
+  'Approved, not released': 'ready', 'Not submitted': 'grey', 'Not checked yet': 'grey', 'No release yet': 'none', 'Not connected': 'none'};
+const ORDER = ['Apple blocks our access', 'Rejected', 'Could not check', 'Approved, not released', 'Not submitted', 'No release yet', 'Not connected'];
+const KEEP = 'app-status-password';
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const day = (iso) => iso ? new Date(iso).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'}) : '';
+const pill = (state) => el('span', `pill ${LOOK[state] || 'bad'}`, state);
+const link = (url, text, cls) => { if (!/^https:\/\//.test(url)) return el('span', '', text); const a = el('a', cls, text); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; };
+const named = (a) => `${a.brand} ${a.app}`.toLowerCase();
+const row = (...cells) => { const tr = el('tr'); tr.append(...cells); return tr; };
+const store = (r) => r.platform === 'iOS' ? 'App Store' : 'Google Play';
+const waiting = (r) => LOOK[r.state] === 'review', acting = (r) => ORDER.includes(r.state);
+const TESTS = {all: () => true, action: acting, review: waiting, live: (r) => r.state === 'Live'};
+const picked = {filter: 'all', store: 'all', app: 'all'};
+const shown = (r) => [r.platform, 'all'].includes(picked.store) && [r.app, 'all'].includes(picked.app);
+const columns = () => ['iOS', 'Android'].filter((p) => [p, 'all'].includes(picked.store));
+let data;
+
+const unlock = async (password) => {
+  const answer = await fetch(`data.json?${Date.now()}`, {cache: 'no-store'});
+  if (!answer.ok) throw new Error('offline');
+  const box = await answer.json(), bytes = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+  const typed = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({name: 'PBKDF2', hash: 'SHA-256', salt: bytes(box.salt), iterations: box.rounds}, typed, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: bytes(box.iv)}, key, bytes(box.data))));
+};
+
+const cell = (r, next) => {
+  const td = el('td');
+  if (!r) { td.append(el('span', 'pill none', 'No build')); return td; }
+  td.append(pill(r.state));
+  const when = r.date ? `, ${r.state === 'Built' ? 'built' : r.state === 'Build failed' ? 'tried' : 'uploaded'} ${day(r.date)}` : '';
+  const text = r.version ? r.version + when + (r.live_version && r.state !== 'Live' ? `, live: ${r.live_version}` : '') : r.state === 'Not checked yet' ? 'Asked Google too often, the next check retries' : '';
+  if (text) td.append(el('span', 'sub', text));
+  if (next) { const more = el('span', 'next'); more.append(pill(next.state), el('span', 'sub', next.version)); td.append(more); }
+  return td;
+};
+const apps = (rows) => {
+  const found = new Map();
+  for (const r of rows) {
+    const id = `${r.brand}|${r.app}`, a = found.get(id) || {id, brand: r.brand, app: r.app};
+    a[r.platform + (r.next ? 'Next' : '')] = r; found.set(id, a);
+  }
+  return [...found.values()].sort((a, b) => a.id.localeCompare(b.id));
+};
+const has = (a, test) => [a.iOS, a.iOSNext, a.Android, a.AndroidNext].some((r) => r && test(r));
+const appRow = (a, platforms) => { const name = el('td'); name.append(el('span', 'name', a.brand), el('span', 'sub', a.app === 'client' ? 'Client' : 'Installer')); return row(name, ...platforms.map((p) => cell(a[p], a[p + 'Next']))); };
+
+const drawApps = () => {
+  const list = apps(data.status.filter(shown)).filter((a) => has(a, TESTS[picked.filter]) && $('search').value.toLowerCase().split(/\s+/).every((word) => named(a).includes(word)));
+  $('columns').replaceChildren(el('th', '', 'App'), ...columns().map((p) => el('th', '', store({platform: p}))));
+  const none = el('td', 'muted', 'No apps match.'); none.colSpan = 3;
+  $('apps').replaceChildren(...(list.length ? list.map((a) => appRow(a, columns())) : [row(none)]));
+};
+const draw = () => {
+  const prod = data.status.filter(shown), all = apps(prod);
+  const asked = data.status.map((r) => r.checked).sort()[0];
+  $('checked').textContent = asked ? new Date(asked).toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : 'never';
+  $('old').hidden = asked && Date.now() - new Date(asked) < 20 * 3600e3;
+  $('queue').textContent = prod.filter(waiting).map((r) => `${r.brand} ${r.app} (${store(r)})`).join(', ') || 'none';
+  for (const b of document.querySelectorAll('[data-filter]')) b.querySelector('span').textContent = all.filter((a) => has(a, TESTS[b.dataset.filter])).length;
+  const lines = new Map();
+  for (const r of prod.filter(acting)) {
+    const id = [r.brand, r.platform, r.state, r.reason].join('|'), l = lines.get(id) || {r, apps: []};
+    l.apps.push(r.app); lines.set(id, l);
+  }
+  const todo = [...lines.values()].sort((a, b) => ORDER.indexOf(a.r.state) - ORDER.indexOf(b.r.state) || a.r.brand.localeCompare(b.r.brand));
+  $('actions').replaceChildren(...(todo.length ? todo.map(({r, apps}) => {
+    const item = el('div', 'item'), status = el('div'), text = el('div'), first = el('div');
+    status.append(pill(r.state));
+    first.append(el('b', '', `${r.brand}, ${apps.length === 2 ? 'both apps' : apps[0]}`), ` on ${store(r)}. ${r.reason}.`);
+    text.append(first, el('span', 'muted', `${r.who}: ${r.fix}`));
+    const open = r.url.includes('developer.apple.com') ? 'Open Apple account' : r.platform === 'iOS' ? 'Open App Store Connect' : 'Open Play Console';
+    item.append(status, text, link(r.url, open, 'btn'));
+    return item;
+  }) : [el('p', 'muted pad', 'Nothing needs action here.')]));
+  drawApps();
+  $('builds').hidden = !data.builds;
+  if (!data.builds) return;
+  $('qa').replaceChildren(...apps(data.builds.qa).map((a) => appRow(a, ['iOS', 'Android'])));
+  $('recent').replaceChildren(...data.builds.recent.map((b) => {
+    const out = el('td'); out.append(link(b.url, b.sent_to ? `Sent to ${b.sent_to}` : b.result === 'failure' ? `Failed: ${b.reason}` : b.reason));
+    return row(el('td', 'name', day(b.date)), el('td', '', b.brand), el('td', '', `${b.platform === 'iOS' ? 'iPhone' : 'Android'} ${b.app}`), el('td', '', b.tier === 'qa' ? 'QA' : 'Production'), el('td', '', b.version), out);
+  }));
+};
+
+const kept = (fn) => { try { return fn(localStorage); } catch { return null; } };
+const open = async (password, typed) => {
+  try {
+    data = await unlock(password);
+    kept((s) => s.setItem(KEEP, password));
+    draw();
+    $('gate').hidden = true; $('page').hidden = false;
+  } catch (error) {
+    if (data) return;  // a refresh that failed keeps what is shown
+    $('error').textContent = error.name === 'OperationError' ? 'Wrong password. Try again.' : 'The page could not load its data. Try again in a minute.';
+    $('error').hidden = !typed && error.name === 'OperationError';
+  }
+};
+$('gate').addEventListener('submit', (event) => { event.preventDefault(); open($('word').value.trim().toLowerCase(), true); });
+$('search').addEventListener('input', drawApps);
+for (const kind of Object.keys(picked)) {
+  const buttons = document.querySelectorAll(`[data-${kind}]`);
+  for (const b of buttons) b.addEventListener('click', () => {
+    picked[kind] = b.dataset[kind];
+    for (const o of buttons) o.setAttribute('aria-pressed', String(o === b));
+    draw();
+  });
+}
+const saved = () => kept((s) => s.getItem(KEEP));
+if (saved()) open(saved());
+setInterval(() => { if (data && !document.hidden) open(saved()); }, 5 * 60e3);
+</script>
+</body>
+</html>
